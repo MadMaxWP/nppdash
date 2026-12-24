@@ -4,7 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #}
 {% extends "page.html" %}
 {% block content %}
-<p>{{ "This drive is running." if state == "running" else "This drive has ended." }} {{ drive.start|when(true) }} to {{ drive.end|when(true) }} &middot; <a href="{{ drive.leaderboard|wiki }}">On Wikipedia</a> &middot; <a href="{{ drive.participants|wiki }}">Participants</a> &middot; <a href="{{ drive.config|wiki }}">Settings</a></p>
+<p>{{ "This drive is running." if state == "running" else "This drive has ended." }} {{ drive.start|when(true) }} to {{ last|when(true) }} &middot; <a href="{{ drive.pages.leaderboard|wiki }}">On Wikipedia</a> &middot; <a href="{{ drive.pages.drive|wiki }}">Drive page</a> &middot; <a href="{{ drive.pages.participants|wiki }}">Participants</a> &middot; <a href="{{ repo }}/blob/main/drives/{{ drive.id }}.json">Settings</a></p>
 <div class="panel panel-default">
   <div class="panel-heading"><strong>{{ "{:,}".format(rows|length) }} participants</strong><span class="small">updated {{ updated|when }}</span></div>
   <div class="table-responsive">
@@ -12,7 +12,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <thead><tr><th scope="col" class="text-right">Rank</th><th scope="col">User</th><th scope="col" class="text-right">Total</th>{% for c in drive.columns %}<th scope="col" class="text-right">{{ c }}</th>{% endfor %}{% for p in drive.periods %}<th scope="col" class="text-right">{{ p.name }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for r in rows %}
-    <tr><td class="text-right">{{ r.rank or "-" }}</td><td><a href="{{ url_for('reviewer', user=r.user, **{'from': drive.start|when(true), 'to': drive.end|when(true)}) }}">{{ r.user }}</a></td><td class="text-right"><strong>{{ "{:,.1f}".format(r.total) }}</strong></td>{% for n in r.points.values() %}<td class="text-right">{{ "{:,.1f}".format(n) }}</td>{% endfor %}{% for n in r.periods.values() %}<td class="text-right">{{ "{:,.1f}".format(n) }}</td>{% endfor %}</tr>
+    <tr><td class="text-right">{{ r.rank or "-" }}</td><td><a href="{{ url_for('reviewer', user=r.user, **{'from': drive.start|when(true), 'to': last|when(true)}) }}">{{ r.user }}</a></td><td class="text-right"><strong>{{ "{:,.1f}".format(r.total) }}</strong></td>{% for n in r.points.values() %}<td class="text-right">{{ "{:,.1f}".format(n) }}</td>{% endfor %}{% for n in r.periods.values() %}<td class="text-right">{{ "{:,.1f}".format(n) }}</td>{% endfor %}</tr>
     {% else %}
     <tr><td colspan="{{ 3 + drive.columns|length + drive.periods|length }}" class="text-muted">Nobody signed up yet.</td></tr>
     {% endfor %}

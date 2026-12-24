@@ -14,7 +14,7 @@ from npp.web.table import Table, plain
 
 app = Flask(__name__)
 app.json.sort_keys = False
-most_rows = 1000
+per_page = 500
 menu = [
     ("queue", "Queue", ()),
     ("reviewers", "Reviewers", ("inactive", "expiring", "reviewer", "fast", "unreviewed", "outcome")),
@@ -78,6 +78,12 @@ def answer(title, data=None, tables=(), code=200, wikitext=None, template="page.
         resp = jsonify(data)
         resp.headers["Access-Control-Allow-Origin"] = "*"
         return resp, code
+    if tables and len(tables[-1].rows) > per_page:
+        # only the last table can be long. json and wikitext always have all of it
+        pages = -(-len(tables[-1].rows) // per_page)
+        page = min(number("page", 1, 1, 100000), pages)
+        more["pager"] = pager(page, page < pages, pages)
+        tables[-1] = tables[-1].part((page - 1) * per_page, per_page)
     links = []
     if data is not None or tables:
         args = request.args.to_dict()
@@ -179,9 +185,12 @@ def user_field(name, label="User"):
     return {"name": "user", "label": label, "type": "text", "value": name, "required": True}
 
 
-def cut(rows):
-    # very long lists make the page slow
-    return rows[:most_rows], f"Only the first {most_rows:,} of {len(rows):,}." if len(rows) > most_rows else ""
+def pager(page, more, pages=None):
+    args = {k: v for k, v in request.args.to_dict().items() if k not in ("page", "format")}
+    return {
+        "newer": url_for(request.endpoint, **args, page=page - 1) if page > 1 else None,
+        "older": url_for(request.endpoint, **args, page=page + 1) if more else None, "page": page, "pages": pages,
+    }
 
 
 @app.route("/healthz")
@@ -196,12 +205,7 @@ def home():
     last_day = cache.get("last day", 300, lambda: reviews.reviewed_since(now - timedelta(days=1)))
     last_week = cache.get("last week", 900, lambda: reviews.reviewed_since(now - timedelta(days=7)))
     latest = cache.get("latest", 30, reviews.latest)
-    try:
-        running = [d for d in drives.every()[0] if drives.state(d) == "running"]
-    except (requests.RequestException, wiki.Problem) as e:
-        # the numbers are still good without it
-        app.logger.error("drives: %r", e)
-        running = []
+    running = [d for d in drives.every() if drives.state(d) == "running"]
     tiles = [
         ("Unreviewed articles", backlog["articles"]["pages"], url_for("queue"), backlog["articles"]["oldest"]),
         ("Unreviewed redirects", backlog["redirects"]["pages"], url_for("queue", type="redirects"), backlog["redirects"]["oldest"]),
@@ -231,12 +235,8 @@ def queue():
         {"name": "order", "label": "First", "type": "select", "value": "newest" if newest else "", "options": [("", "Oldest"), ("newest", "Newest")]},
         {"name": "user", "label": "Creator", "type": "text", "value": creator},
     ]
-    args = {k: v for k, v in request.args.to_dict().items() if k not in ("page", "format")}
-    pager = {
-        "newer": url_for("queue", **args, page=page - 1) if page > 1 else None, "older": url_for("queue", **args, page=page + 1) if more else None, "page": page,
-    }
     table = Table([("page", "Page", "page"), ("created", "Created", "time"), ("size", "Bytes", "number"), ("creator", "Creator", "creator"), ("notes", "Notes", "labels")], rows)
-    return answer("Queue", {"page": page, "more": more}, [table], fields=fields, pager=pager, intro=f"Pages waiting for a review. Search engines can show an article after {settings.index_days} days without one.")
+    return answer("Queue", {"page": page, "more": more}, [table], fields=fields, pager=pager(page, more), intro=f"Pages waiting for a review. Search engines can show an article after {settings.index_days} days without one.")
 
 
 @app.route("/reviewers")
@@ -328,12 +328,11 @@ def fast():
             if gap is not None and gap < seconds:
                 rows.append({"page": e["page"], "reviewed": e["time"], "gap": gap})
             last = e["time"]
-        rows, note = cut(rows)
         state = reviews.status([r["page"] for r in rows]) if rows else {}
         rows = [{**r, "status": state[r["page"]]} for r in rows]
         everything = sum(e["kind"] == "Patrol" and not e["redirect"] for e in found)
         columns = [("page", "Page", "page"), ("reviewed", "Reviewed", "time"), ("gap", "Seconds since the one before", "number"), ("status", "Status now", "status")]
-        return [Table(columns, rows, f"{len(rows):,} of {everything:,} article reviews", note=note)], []
+        return [Table(columns, rows, f"{len(rows):,} of {everything:,} article reviews")], []
     extra = [{"name": "seconds", "label": "Less than this many seconds", "type": "number", "value": seconds, "min": 1, "max": 3600}]
     return one_reviewer("Fast reviews", make, extra, "Articles reviewed shortly after the one before.", seconds=seconds)
 
@@ -342,10 +341,9 @@ def fast():
 def unreviewed():
     def make(found):
         rows = [{"page": e["page"], "time": e["time"], "type": "Redirect" if e["redirect"] else "Article"} for e in reversed(found) if e["kind"] == "Unreview"]
-        rows, note = cut(rows)
         state = reviews.status([r["page"] for r in rows]) if rows else {}
         rows = [{**r, "status": state[r["page"]]} for r in rows]
-        return [Table([("page", "Page", "page"), ("type", "Type", "text"), ("time", "Marked as unreviewed", "time"), ("status", "Status now", "status")], rows, note=note)], []
+        return [Table([("page", "Page", "page"), ("type", "Type", "text"), ("time", "Marked as unreviewed", "time"), ("status", "Status now", "status")], rows)], []
     return one_reviewer("Unreviewed", make, intro="Pages this user marked as unreviewed.")
 
 
@@ -359,8 +357,7 @@ outcome_columns = [
 def outcome():
     def make(found):
         rows = reports.later_gone([e for e in found if e["kind"] == "Patrol" and not e["redirect"]])
-        rows, note = cut(rows)
-        return [Table([c for c in outcome_columns if c[0] != "reviewer"], rows, note=note)], []
+        return [Table([c for c in outcome_columns if c[0] != "reviewer"], rows)], []
     return one_reviewer("Deleted later", make, intro="Articles that were nominated for deletion or deleted after this user reviewed them.")
 
 
@@ -377,10 +374,9 @@ def creator():
     rows = cache.get(("creator", user, start, end), 300, lambda: creators.pages(user, start, end))
     order = ("Reviewed", "Unreviewed", "Redirect", "Draft", "Deleted", "Moved away")
     counts = {name: sum(r["status"] == name for r in rows) for name in order}
-    first, note = cut(rows)
     tables = [
         Table([(k, k, "number") for k in order], [counts], "Total"),
-        Table([("page", "Page", "page"), ("status", "Status", "status"), ("created", "Created", "time"), ("size", "Bytes", "number")], first, "Pages", note=note),
+        Table([("page", "Page", "page"), ("status", "Status", "status"), ("created", "Created", "time"), ("size", "Bytes", "number")], rows, "Pages"),
     ]
     return answer("Creator", {**who, "from": start, "to": end}, tables, **page, about=user, who=who)
 
@@ -396,9 +392,7 @@ def candidates():
 
 
 def pick_drive():
-    found, broken = drives.every()
-    for text in broken:
-        app.logger.error("drive: %s", text)
+    found = drives.every()
     wanted = request.args.get("drive", "")
     chosen = next((d for d in found if d["id"] == wanted), None)
     if wanted and not chosen:
@@ -407,8 +401,6 @@ def pick_drive():
     chosen = chosen or next((d for d in found if drives.state(d) != "upcoming"), found[0] if found else None)
     fields = [{"name": "drive", "label": "Drive", "type": "select", "value": chosen["id"], "options": [(d["id"], d["name"]) for d in found]}] if chosen else []
     page = {"fields": fields, "tabs": drive_tabs, "keep": ("drive",), "drive": chosen, "notices": [], "state": drives.state(chosen) if chosen else None}
-    if broken:
-        page["notices"].append(("warning", f"The settings of {len(broken)} drive{'' if len(broken) == 1 else 's'} can't be read: {'; '.join(broken)}"))
     if not chosen:
         page["notices"].append(("info", "There is no drive yet."))
         return None, page, {"drive": None}
@@ -428,7 +420,7 @@ def drive():
     found = drives.board(chosen)
     rows, total = found["users"], drives.sums(chosen, found["users"])
     data.update(updated=found["updated"], totals=total, users=rows)
-    return answer(title, data, wikitext=drives.wikitext(chosen, rows), template="drive.html", **page, rows=rows, total=total, updated=found["updated"])
+    return answer(title, data, wikitext=drives.wikitext(chosen, rows), template="drive.html", **page, rows=rows, total=total, updated=found["updated"], last=chosen["end"] - timedelta(seconds=1))
 
 
 @app.route("/drive/awards")
@@ -453,19 +445,19 @@ def old_reports():
 @app.route("/reports/during-afd")
 def report_during():
     start, end, fields = period(14, 62)
-    rows, note = cut(cache.get(("during", start, end), 1800, lambda: reports.during_afd(start, end)))
+    rows = cache.get(("during", start, end), 1800, lambda: reports.during_afd(start, end))
     table = Table([
         ("page", "Page", "page"), ("afd", "Discussion", "page"), ("nominated", "Nominated", "time"), ("nominator", "Nominator", "user"),
         ("reviewed", "Reviewed", "time"), ("reviewer", "Reviewer", "reviewer"),
-    ], rows, note=note)
+    ], rows)
     return answer("Reviewed during AfD", {"from": start, "to": end}, [table], fields=fields, tabs=report_tabs, intro="Articles that somebody other than the nominator reviewed while the deletion discussion was open.")
 
 
 @app.route("/reports/after-review")
 def report_after():
     start, end, fields = period(14, 62)
-    rows, note = cut(cache.get(("after", start, end), 1800, lambda: reports.after_review(start, end)))
-    return answer("AfD after review", {"from": start, "to": end}, [Table(outcome_columns, rows, note=note)], fields=fields, tabs=report_tabs, intro="Articles reviewed in this period that were nominated for deletion later.")
+    rows = cache.get(("after", start, end), 1800, lambda: reports.after_review(start, end))
+    return answer("AfD after review", {"from": start, "to": end}, [Table(outcome_columns, rows)], fields=fields, tabs=report_tabs, intro="Articles reviewed in this period that were nominated for deletion later.")
 
 
 @app.route("/reports/rfd")
@@ -482,9 +474,9 @@ def report_rfd():
 def report_old():
     start, end, fields = period(30, 62)
     days = number("days", 40, 1, 5000)
-    found = drives.every()[0]
+    found = drives.every()
     chosen = next((d for d in found if d["id"] == request.args.get("drive", "")), None)
-    users = set(cache.get(("participants", chosen["participants"]), 600, lambda: drives.participants(chosen["participants"]))) if chosen else None
+    users = set(cache.get(("participants", chosen["pages"]["participants"]), 600, lambda: drives.participants(chosen["pages"]["participants"]))) if chosen else None
     rows = cache.get(("old", start, end, days), 1800, lambda: reports.old_pages(start, end, days))
     rows = [r for r in rows if users is None or r["user"] in users]
     fields += [
@@ -508,8 +500,7 @@ def report_worklist():
     if rows is None:
         return answer("Worklist", {"title": title, "error": "no such page"}, **page, notices=[("warning", f"There is no page {title}.")])
     waiting = sum(r["status"] == "Unreviewed" for r in rows)
-    first, note = cut(rows)
-    table = Table([("page", "Page", "page"), ("status", "Status", "status")], first, f"{waiting:,} of {len(rows):,} still wait for a review", note=note)
+    table = Table([("page", "Page", "page"), ("status", "Status", "status")], rows, f"{waiting:,} of {len(rows):,} still wait for a review")
     return answer("Worklist", {"title": title, "waiting": waiting}, [table], wikitext=text, **page, source=title)
 
 

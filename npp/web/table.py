@@ -6,8 +6,11 @@ from datetime import datetime
 class Table:
     # one table for the page, the json and the wikitext. columns are (key, name, kind)
     # kinds: page, user, reviewer, creator, time, number, status, labels, text
-    def __init__(self, columns, rows, title="", empty="Nothing found.", note=""):
-        self.columns, self.rows, self.title, self.empty, self.note = columns, rows, title, empty, note
+    def __init__(self, columns, rows, title="", empty="Nothing found."):
+        self.columns, self.rows, self.title, self.empty = columns, rows, title, empty
+
+    def part(self, first, number):
+        return Table(self.columns, self.rows[first:first + number], self.title, self.empty)
 
     def data(self):
         return [{key: plain(row.get(key)) for key, _, _ in self.columns} for row in self.rows]

@@ -51,7 +51,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 {% if pager and (pager.newer or pager.older) %}
 <ul class="pager">
   <li class="previous{% if not pager.newer %} disabled{% endif %}"><a{% if pager.newer %} href="{{ pager.newer }}"{% endif %}>Previous</a></li>
-  <li>Page {{ pager.page }}</li>
+  <li>Page {{ pager.page }}{% if pager.pages %} of {{ pager.pages }}{% endif %}</li>
   <li class="next{% if not pager.older %} disabled{% endif %}"><a{% if pager.older %} href="{{ pager.older }}"{% endif %}>Next</a></li>
 </ul>
 {% endif %}

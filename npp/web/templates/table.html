@@ -17,7 +17,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 {% macro show(table) %}
 <div class="panel panel-default">
-  {% if table.title or table.note %}<div class="panel-heading"><strong>{{ table.title }}</strong>{% if table.note %}<span class="small">{{ table.note }}</span>{% endif %}</div>{% endif %}
+  {% if table.title %}<div class="panel-heading"><strong>{{ table.title }}</strong></div>{% endif %}
   <div class="table-responsive">
   <table class="table table-hover">
     <thead><tr>{% for key, name, kind in table.columns %}<th scope="col"{% if kind == "number" %} class="text-right" data-number{% elif kind == "time" %} data-time{% endif %}>{% if table.rows|length > 1 %}<button type="button">{{ name }}</button>{% else %}{{ name }}{% endif %}</th>{% endfor %}</tr></thead>
