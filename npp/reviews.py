@@ -9,6 +9,9 @@ from npp import db, settings, wiki
 reviewed = ("reviewed", "reviewed-article", "reviewed-redirect")
 unreviewed = ("unreviewed", "unreviewed-article", "unreviewed-redirect")
 
+# deletion tags that are only for redirects
+redirect_tag = re.compile(r"db-r(2|3|edirnone)$|rfd|\[\[Wikipedia:Redirects for discussion", re.IGNORECASE)
+
 
 def when(value):
     return datetime.strptime(value, "%Y%m%d%H%M%S") if value else None
@@ -76,7 +79,7 @@ def events(names, start, end):
         elif action in unreviewed:
             kind, redirect = "Unreview", redirect if action == "unreviewed" else action.endswith("redirect")
         elif action == "delete":
-            kind, redirect = "Deletion tag", any(s.startswith(("db-r", "rfd")) for s in strings(r["log_params"]))
+            kind, redirect = "Deletion tag", any(redirect_tag.match(s) for s in strings(r["log_params"]))
         else:
             kind = "Patrol"
             if r["log_type"] == "patrol":
