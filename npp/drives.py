@@ -1,6 +1,8 @@
 # Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
 # SPDX-License-Identifier: GPL-3.0-or-later
+import functools
 import json
+import os
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -19,9 +21,7 @@ def now():
 
 
 def moment(value):
-    value = str(value)
-    if re.fullmatch(r"\d{14}", value):
-        return reviews.when(value)
+    # 2027-01-01 or 2027-01-01T00:00:00Z
     found = datetime.fromisoformat(value)
     return found.astimezone(timezone.utc).replace(tzinfo=None) if found.tzinfo else found
 
@@ -34,42 +34,63 @@ def months(start, end):
     return f"{start:%B}–{end:%B %Y}" if start.year == end.year else f"{start:%B %Y}–{end:%B %Y}"
 
 
-def read(title, text):
-    data = json.loads(text)
-    if data.get("setting") not in columns:
-        return None
-    start, end = moment(data["start"]), moment(data["end"])
-    periods = [{"name": str(p["name"]), "start": moment(p["start"]), "end": moment(p["end"])} for p in data.get("periods", [])]
-    kind = data["setting"]
+def weeks(start, end, first=1):
+    # seven days each, the last one goes on until the end of the drive
+    number = max(1, (end - start).days // 7)
+    days = [start + timedelta(days=7 * i) for i in range(number)] + [end]
+    return [{"name": f"Week {first + i}", "start": days[i], "end": days[i + 1]} for i in range(number)]
+
+
+def read(name, data, shared):
+    # a drive file only has what is different from settings.json
+    unknown = set(data) - set(shared) - {"start", "end", "setting", "name", "periods"}
+    if unknown:
+        raise ValueError(f"{name}: unknown {', '.join(sorted(unknown))}")
+    drive = {**shared, **data, "id": name, "columns": columns[data["setting"]], "start": moment(data["start"]), "end": moment(data["end"])}
+    if drive["start"] >= drive["end"]:
+        raise ValueError(f"{name}: it ends before it starts")
     # redirects count in full when the drive has nothing else
-    full = dict.fromkeys(columns[kind], 1) if kind == "NPP-redir" else {}
-    weights = {**settings.weights, **full, **data.get("weights", {})}
+    full = dict.fromkeys(drive["columns"], 1) if data["setting"] == "NPP-redir" else {}
+    drive["weights"] = {**shared["weights"], **full, **data.get("weights", {})}
+    drive["awards"] = {**shared["awards"], **data.get("awards", {})}
+    drive["name"] = data.get("name") or months(drive["start"], drive["end"])
+    if "periods" in data:
+        drive["periods"] = [{"name": p["name"], "start": moment(p["start"]), "end": moment(p["end"])} for p in data["periods"]]
+    else:
+        drive["periods"] = weeks(drive["start"], drive["end"], drive["first_week"])
+    # a page name can use the ones before it
+    known = {"id": name, "name": drive["name"]}
+    for key, title in {**shared["pages"], **data.get("pages", {})}.items():
+        known[key] = title.format(**known)
+    drive["pages"] = known
+    return drive
+
+
+@functools.cache
+def every():
+    # newest first
+    files = {f[:-5]: f for f in os.listdir(settings.drives) if f.endswith(".json")}
+    data = {}
+    for name, file in files.items():
+        with open(os.path.join(settings.drives, file), encoding="utf-8") as f:
+            data[name] = json.load(f)
+    shared = data.pop("settings")
+    return sorted((read(name, d, shared) for name, d in data.items()), key=lambda d: d["start"], reverse=True)
+
+
+def config(drive):
+    # the copy for the wiki, the way the configs there always looked
+    def iso(value):
+        return f"{value:%Y-%m-%dT%H:%M:%SZ}"
     return {
-        "id": title[len(settings.drives):-len("/config.json")], "name": data.get("name") or months(start, end), "config": title, "setting": kind,
-        "start": start, "end": end, "periods": periods, "participants": data["participants"], "leaderboard": data["leaderboard"],
-        "columns": columns[kind], "weights": weights, "twinkle": bool(data.get("twinkle")), "bot": data.get("bot", True),
-        "point_awards": data.get("point_awards") or settings.point_awards, "streak_awards": data.get("streak_awards") or settings.streak_awards,
+        "start": iso(drive["start"]), "end": iso(drive["end"]), "setting": drive["setting"], "leaderboard": drive["pages"]["leaderboard"],
+        "participants": drive["pages"]["participants"], "periods": [{"name": p["name"], "start": iso(p["start"]), "end": iso(p["end"])} for p in drive["periods"]],
+        "weights": {c: drive["weights"][c] for c in drive["columns"]}, "twinkle": drive["twinkle"], "days_after": drive["days_after"],
     }
 
 
-def every():
-    # newest first, and what is wrong with the ones that can't be read
-    found, broken = [], []
-    for title, text in wiki.below(settings.drives).items():
-        if not title.endswith("/config.json"):
-            continue
-        try:
-            drive = read(title, text)
-        except (ValueError, KeyError, TypeError, AttributeError) as e:
-            broken.append(f"{title}: {type(e).__name__} {e}")
-            continue
-        if drive:
-            found.append(drive)
-    return sorted(found, key=lambda d: d["start"], reverse=True), broken
-
-
 def state(drive):
-    return "upcoming" if now() < drive["start"] else "running" if now() <= drive["end"] else "ended"
+    return "upcoming" if now() < drive["start"] else "running" if now() < drive["end"] else "ended"
 
 
 def participants(title):
@@ -95,9 +116,9 @@ def participants(title):
     return users
 
 
-def twinkle(users, start, end):
+def twinkle(users, logs, start, end):
     # deletion nominations made with twinkle, from the logs that it keeps in user pages
-    pages = {f"User:{user}/{log}": user for user in users for log in settings.twinkle_logs}
+    pages = {f"User:{user}/{log}": user for user in users for log in logs}
     found = []
     for title, text in wiki.pages(pages).items():
         for line in text.splitlines():
@@ -109,7 +130,7 @@ def twinkle(users, start, end):
                 time = datetime.strptime(time[-1], "%H:%M, %d %B %Y")
             except ValueError:
                 continue
-            if start <= time <= end:
+            if start <= time < end:
                 redirect = bool(re.search(r"WP:CSD#R\d|WP:RFD\b", line, re.IGNORECASE))
                 found.append({"user": pages[title], "time": time, "kind": "Deletion tag", "redirect": redirect, "page": wiki.clean(link[1])})
     return found
@@ -144,16 +165,16 @@ def tally(drive, users, found):
 
 
 def count(drive):
-    users = participants(drive["participants"])
-    found = reviews.events(users, drive["start"], drive["end"])
+    users = participants(drive["pages"]["participants"])
+    found = reviews.events(users, drive["start"], drive["end"] - timedelta(seconds=1))
     if drive["twinkle"]:
-        found += twinkle(users, drive["start"], drive["end"])
+        found += twinkle(users, drive["twinkle_logs"], drive["start"], drive["end"])
     return {"updated": now(), "users": tally(drive, users, found)}
 
 
 def board(drive):
     # a running drive is counted every 10 minutes, the old ones rarely change
-    return cache.get(("board", repr(drive)), 600 if state(drive) == "running" else 3600, lambda: count(drive))
+    return cache.get(("board", drive["id"]), 600 if state(drive) == "running" else 3600, lambda: count(drive))
 
 
 def sums(drive, rows):

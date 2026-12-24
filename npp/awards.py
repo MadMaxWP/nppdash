@@ -1,6 +1,8 @@
 # Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
 # SPDX-License-Identifier: GPL-3.0-or-later
-from npp import drives, settings, wiki
+from string import Template
+
+from npp import drives, wiki
 
 
 def reviewed(drive, rows):
@@ -11,48 +13,40 @@ def reviewed(drive, rows):
 
 
 def box(award, image, text, color, size, align):
+    # the name of the award stands on the line when the rest is at the top
+    name = "middle" if align == "middle" else "bottom"
     return (
         f'{{| style="border: 1px solid gray; background-color: {color};"\n'
-        f'|rowspan="2" style="vertical-align:{align};" | [[File:{image}|{size}]]\n|rowspan="2" |\n'
-        f"|style=\"font-size: x-large; padding: 0; vertical-align: {'middle' if align == 'middle' else 'bottom'}; height: 1.1em;\" | '''{award}'''\n"
-        f'|-\n|style="vertical-align: {align}; border-top: 1px solid gray; width:100%;" | {text} ~~~~\n|}}'
+        f'|rowspan="2" style="vertical-align: {align};" | [[File:{image}|{size}]]\n|rowspan="2" |\n'
+        f"|style=\"font-size: x-large; padding: 0; vertical-align: {name}; height: 1.1em;\" | '''{award}'''\n"
+        f'|-\n|style="vertical-align: {align}; border-top: 1px solid gray; width: 100%;" | {text}\n|}}'
     )
 
 
-def best(tiers, points):
-    return next((t for t in sorted(tiers, key=lambda t: -t[0]) if points >= t[0]), None)
+def award(drive, kind, points, done, why):
+    # the best one for these points, or nothing
+    data = drive["awards"][kind]
+    tier = next((t for t in sorted(data["tiers"], key=lambda t: -t[0]) if points >= t[0]), None)
+    if not tier:
+        return []
+    needed, name, image = tier
+    values = {"drive": drive["name"], "points": needed or int(points), "reviewed": done}
+    title, text = (Template(data[x]).substitute(values) for x in ("title", "text"))
+    return [{"award": name, "why": why.format(needed), "title": title, "text": box(name, image, text, data["color"], data["size"], data["align"])}]
 
 
 def winners(drive, rows):
     # one award for the points, one for the points in every week and one for the top reviewer
-    title, done = f"{drive['name']} NPP backlog drive", reviewed(drive, rows)
-    thanks = f"Your contributions helped review {done} during the drive. Thank you so much for taking part and helping reduce the backlog!"
-    names = [p["name"] for p in drive["periods"]]
-    weeks = [n for n in names if n.lower().startswith("week")] or names
-    found = []
+    done, found = reviewed(drive, rows), []
     for r in rows:
         if r["total"] <= 0:
             continue
-        got = []
-        tier = best(drive["point_awards"], r["total"])
-        if tier:
-            got.append({"award": tier[1], "why": f"{tier[0]} points", "title": f"{title} – Points award", "text": box(tier[1], tier[2], (
-                f"This award is given in recognition of {{{{subst:PAGENAME}}}} for accumulating at least {tier[0]} points in the {title}. {thanks}"
-            ), "#fdffe7", "160px", "top")})
-        tier = best(drive["streak_awards"], min(r["periods"][w] for w in weeks)) if weeks else None
-        if tier:
-            got.append({"award": tier[1], "why": f"{tier[0]} points every week", "title": f"{title} – Streak award", "text": box(tier[1], tier[2], (
-                f"This award is given in recognition of {{{{subst:PAGENAME}}}} for accumulating at least {tier[0]} points during each week of the {title}. {thanks}"
-            ), "#e7dddf", "100px", "middle")})
+        got = award(drive, "points", r["total"], done, "{} points")
+        got += award(drive, "streak", min(r["periods"].values()), done, "{} points every week")
         if r["rank"] == 1:
-            got.append({"award": settings.top_award[0], "why": "most points", "title": f"{title} – Top reviewer", "text": box(*settings.top_award, (
-                f"This award is given in recognition to {{{{subst:PAGENAME}}}} for accumulating the most points during the {title}. "
-                f"Your contributions, which involved over {int(r['total'])} points, played a huge part in the {done} reviewed during the drive. "
-                "Thank you so much for taking part and all that you do to help reduce the backlog! "
-                "You are a truly amazing person, and we at the NPP coordination team are eternally grateful for your efforts."
-            ), "#fdffe7", "80px", "top")})
+            got += award(drive, "top", r["total"], done, "most points")
         if got:
-            found.append({"rank": r["rank"], "user": r["user"], "total": r["total"], "weeks": [r["periods"][w] for w in weeks], "awards": got})
+            found.append({"rank": r["rank"], "user": r["user"], "total": r["total"], "weeks": list(r["periods"].values()), "awards": got})
     return found
 
 

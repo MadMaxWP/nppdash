@@ -1,0 +1,71 @@
+{
+	"bot": true,
+	"days_before": 7,
+	"days_after": 8,
+	"mirror": true,
+	"first_week": 1,
+	"twinkle": false,
+	"twinkle_logs": ["CSD log", "XfD log"],
+	"summaries": {
+		"leaderboard": "[[User:DreamRimmer bot III|Task 1]]: update leaderboard (bot)",
+		"config": "[[User:DreamRimmer bot III|Task 1]]: update drive config (bot)"
+	},
+	"pages": {
+		"drive": "Wikipedia:New pages patrol/Backlog drives/{name}",
+		"participants": "{drive}/Participants",
+		"folder": "User:DreamRimmer bot III/Task 1/Drives/{id} New Page Patrol",
+		"config": "{folder}/config.json",
+		"leaderboard": "{folder}/leaderboard"
+	},
+	"weights": {
+		"Patrol": 1,
+		"Deletion tag": 1,
+		"Draftify": 1,
+		"Redirect patrol": 0.2,
+		"Redirect deletion tag": 0.2
+	},
+	"awards": {
+		"points": {
+			"title": "$drive NPP backlog drive – Points award",
+			"text": "This award is given in recognition of {{subst:PAGENAME}} for accumulating at least $points points in the $drive NPP backlog drive. Your contributions helped review $reviewed during the drive. Thank you so much for taking part and helping reduce the backlog! ~~~~",
+			"color": "#fdffe7",
+			"size": "160px",
+			"align": "top",
+			"tiers": [
+				[500, "The Order of the Superior Scribe of Wikipedia", "SuperiorContentReviewScribe.png"],
+				[350, "The Order of the Lesser Scribe of Wikipedia", "Order of the lesser scribe of Wikipedia.png"],
+				[200, "The Special Edition New Page Patroller's Barnstar", "NPPbarnstar SE.png"],
+				[100, "The New Page Patroller's Barnstar", "NPPbarnstar.jpg"],
+				[50, "The Reviewer Barnstar", "Reviewer Barnstar Hires.png"],
+				[25, "The Tireless Contributor Barnstar", "Tireless Contributor Barnstar.gif"],
+				[10, "The Working Wikipedian's Barnstar", "Working Wikimedian's Barnstar.png"],
+				[5, "The Invisible Barnstar", "Invisible Barnstar Hires.png"]
+			]
+		},
+		"streak": {
+			"title": "$drive NPP backlog drive – Streak award",
+			"text": "This award is given in recognition of {{subst:PAGENAME}} for accumulating at least $points points during each week of the $drive NPP backlog drive. Your contributions helped review $reviewed during the drive. Thank you so much for taking part and helping reduce the backlog! ~~~~",
+			"color": "#e7dddf",
+			"size": "100px",
+			"align": "middle",
+			"tiers": [
+				[150, "Unnecessarily complicated Gears", "Unnecessarily complicated gears a.gif"],
+				[100, "Planetary Gear", "Planetary Gear Animation.gif"],
+				[50, "Asymmetric Epicyclic Gears", "Asymmetric Epicyclic Gearing Stationary Ring.gif"],
+				[25, "Geneva mechanism", "Geneva mechanism 6spoke animation.gif"],
+				[15, "Rack and pinion", "Rack and pinion animation.gif"],
+				[7, "Worm Gear", "Worm Gear.gif"]
+			]
+		},
+		"top": {
+			"title": "$drive NPP backlog drive – Top reviewer",
+			"text": "This award is given in recognition to {{subst:PAGENAME}} for accumulating the most points during the $drive NPP backlog drive. Your contributions, which involved over $points points, played a huge part in the $reviewed reviewed during the drive. Thank you so much for taking part and all that you do to help reduce the backlog! You are a truly amazing person, and we at the NPP coordination team are eternally grateful for your efforts. ~~~~",
+			"color": "#fdffe7",
+			"size": "80px",
+			"align": "top",
+			"tiers": [
+				[0, "The Content Review Medal of Merit", "CRM.png"]
+			]
+		}
+	}
+}

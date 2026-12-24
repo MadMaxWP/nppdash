@@ -1,0 +1,12 @@
+{
+	"start": "2026-02-01",
+	"end": "2026-03-01",
+	"setting": "NPP-combo",
+	"first_week": 5,
+	"pages": {
+		"drive": "Wikipedia:New pages patrol/Backlog drives/January–February 2026",
+		"folder": "User:DreamRimmer bot III/Task 1/Drives/2026-JanFeb New Page Patrol",
+		"config": "{folder}/config 2.json",
+		"leaderboard": "{folder}/leaderboard 2"
+	}
+}

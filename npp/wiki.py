@@ -4,7 +4,7 @@ import re
 
 import requests
 
-from npp import cache, db, settings
+from npp import db, settings
 
 # everything that is not an article
 prefixes = {
@@ -80,26 +80,6 @@ def page(title):
     return pages([title]).get(title)
 
 
-def below(prefix):
-    # wikitext of all user pages that start with this
-    space, _, rest = prefix.partition(":")
-    if space.lower() != "user":
-        raise Problem("the drives have to be in a user page")
-
-    def load():
-        found = {}
-        for query in follow({
-            "action": "query", "generator": "allpages", "gapnamespace": 2, "gapprefix": rest, "gaplimit": 50,
-            "prop": "revisions", "rvprop": "content", "rvslots": "main",
-        }):
-            for p in query.get("pages", []):
-                text = content(p)
-                if text is not None:
-                    found[p["title"]] = text
-        return found
-    return cache.get(("below", prefix), 600, load)
-
-
 def login(name, password):
     session = requests.Session()
     token = call({"action": "query", "meta": "tokens", "type": "login"}, session)["query"]["tokens"]["logintoken"]
@@ -110,10 +90,7 @@ def login(name, password):
 
 
 def save(session, title, text, summary):
-    if (pages([title], session).get(title) or "").strip() == text.strip():
-        return False
     token = call({"action": "query", "meta": "tokens"}, session)["query"]["tokens"]["csrftoken"]
     result = call({"action": "edit", "title": title, "text": text, "summary": summary, "bot": 1, "assert": "user", "token": token}, session)["edit"]
     if result.get("result") != "Success":
         raise Problem(f"could not save {title}: {result}")
-    return True
