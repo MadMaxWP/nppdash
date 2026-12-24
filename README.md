@@ -14,28 +14,33 @@ Add `format=json` to a link for JSON, `format=wikitext` for wikitext. Data comes
 
 ## Drives
 
-Every `<name>/config.json` below the page in `drives` in `npp/settings.py` is a drive. New ones appear within 10 minutes.
+Every drive is a file in `drives/`, named after the month:
 
     {
-        "setting": "NPP-combo",
-        "start": "2026-03-01T00:00:00Z",
-        "end": "2026-03-31T23:59:59Z",
-        "participants": "<mass message list>",
-        "leaderboard": "<page for the table>",
-        "periods": [{"name": "Week 1", "start": "2026-03-01T00:00:00Z", "end": "2026-03-08T00:00:00Z"}]
+        "start": "2027-01-01",
+        "end": "2027-02-01",
+        "setting": "NPP-combo"
     }
 
-`setting` is `NPP` (articles), `NPP-redir` (redirects) or `NPP-combo` (both). Optional:
+`end` is the first day after the drive. `setting` is `NPP` (articles), `NPP-redir` (redirects) or `NPP-combo` (both).
+
+Everything else comes from `drives/settings.json`. A drive can have its own value for any of it:
 
 | Key | |
 | --- | --- |
-| `name` | name of the drive, normally the month |
-| `twinkle` | `true` also counts nominations in Twinkle's CSD and XfD logs |
-| `bot` | `false` stops saving the leaderboard on the wiki |
-| `weights` | points per action, such as `{"Redirect patrol": 0.5}` |
-| `point_awards`, `streak_awards` | lists of `[points, award, image]` |
+| `bot` | `false` stops the bot for the drive |
+| `days_before`, `days_after` | days that the bot works before and after the drive |
+| `mirror` | copy the config to the wiki |
+| `twinkle`, `twinkle_logs` | also count nominations in these Twinkle logs |
+| `weights` | points per action |
+| `awards` | points needed, names, images and texts |
+| `pages` | page names on the wiki |
+| `summaries` | edit summaries |
+| `first_week` | number of the first week |
 
-The `leaderboard` job saves the table every hour during a drive, if these are set:
+`name` and `periods` can be set in a drive too. Without `periods` there are weeks of seven days, the last one goes on until the end.
+
+The `leaderboard` job runs every hour. It saves the config and the leaderboard on the wiki, with a bot password that can edit pages and the user's own JSON:
 
     toolforge envvars create BOT_USERNAME
     toolforge envvars create BOT_PASSWORD
