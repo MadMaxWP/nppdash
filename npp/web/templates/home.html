@@ -1,0 +1,20 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "page.html" %}
+{% block content %}
+{% for d in running %}
+<div class="alert alert-info">The {{ d.name }} backlog drive is running. <a class="alert-link" href="{{ url_for('drive', drive=d.id) }}">Leaderboard</a></div>
+{% endfor %}
+<div class="tiles">
+  {% for name, number, link, oldest in tiles %}
+  <div class="panel panel-default"><div class="panel-body">
+    <strong>{{ "{:,}".format(number) }}</strong>
+    {% if link %}<a href="{{ link }}">{{ name }}</a>{% else %}{{ name }}{% endif %}
+    {% if oldest %}<div class="small text-muted">oldest from {{ oldest|when(true) }}</div>{% endif %}
+  </div></div>
+  {% endfor %}
+</div>
+{{ super() }}
+{% endblock %}

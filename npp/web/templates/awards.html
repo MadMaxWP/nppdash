@@ -1,0 +1,22 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% extends "page.html" %}
+{% block content %}
+<div class="panel panel-default">
+  <div class="panel-heading"><strong>{{ "{:,}".format(winners|length) }} users get an award</strong>{% if not sent %}<a class="btn btn-default btn-xs" href="{{ url_for('drive_awards', drive=drive.id, check=1) }}">Check what was sent</a>{% endif %}</div>
+  <ul class="list-group">
+    {% for w in winners %}
+    <li class="list-group-item">
+      <div><strong>{{ w.rank }}.</strong> <a href="{{ ('User talk:' ~ w.user)|wiki }}">{{ w.user }}</a>, {{ "{:,.1f}".format(w.total) }} points</div>
+      {% for a in w.awards %}
+      <details><summary>{{ a.award }}, {{ a.why }}{% if sent %} {% set done = sent[w.user][loop.index0] %}<span class="label label-{{ 'success' if done else 'default' if done is none else 'warning' }}">{{ "sent" if done else "no talk page" if done is none else "not sent" }}</span>{% endif %}</summary><pre>== {{ a.title }} ==
+{{ a.text }}</pre></details>
+      {% endfor %}
+    </li>
+    {% else %}<li class="list-group-item text-muted">Nobody has enough points yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

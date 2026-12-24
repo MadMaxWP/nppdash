@@ -1,0 +1,34 @@
+{#
+Authored by Max (https://meta.wikimedia.org/wiki/User:Max)
+SPDX-License-Identifier: GPL-3.0-or-later
+#}
+{% macro cell(value, kind, about) %}
+{%- if value is none or value == "" or value == [] %}<span class="text-muted">-</span>
+{%- elif kind == "page" %}<a href="{{ value|wiki }}{% if value.startswith('Wikipedia:') %}{% else %}?redirect=no{% endif %}">{{ value }}</a>{% if about %}<div class="small text-muted snippet">{{ about }}</div>{% endif %}
+{%- elif kind == "user" %}<a href="{{ ('User:' ~ value)|wiki }}">{{ value }}</a>
+{%- elif kind == "reviewer" %}<a href="{{ url_for('reviewer', user=value) }}">{{ value }}</a>
+{%- elif kind == "creator" %}<a href="{{ url_for('creator', user=value) }}">{{ value }}</a>
+{%- elif kind == "time" %}{{ value|when }}
+{%- elif kind == "number" %}{{ "{:,}".format(value) }}
+{%- elif kind == "status" %}<span class="label label-{{ {'Reviewed': 'success', 'Unreviewed': 'warning', 'Deleted': 'danger'}.get(value, 'default') }}">{{ value }}</span>
+{%- elif kind == "labels" %}<div class="labels">{% for x in value %}<span class="label label-default">{{ x }}</span>{% endfor %}</div>
+{%- else %}{{ value }}{% endif %}
+{%- endmacro %}
+
+{% macro show(table) %}
+<div class="panel panel-default">
+  {% if table.title or table.note %}<div class="panel-heading"><strong>{{ table.title }}</strong>{% if table.note %}<span class="small">{{ table.note }}</span>{% endif %}</div>{% endif %}
+  <div class="table-responsive">
+  <table class="table table-hover">
+    <thead><tr>{% for key, name, kind in table.columns %}<th scope="col"{% if kind == "number" %} class="text-right" data-number{% elif kind == "time" %} data-time{% endif %}>{% if table.rows|length > 1 %}<button type="button">{{ name }}</button>{% else %}{{ name }}{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in table.rows %}
+    <tr>{% for key, name, kind in table.columns %}<td{% if kind == "number" %} class="text-right"{% elif row.get("about") and kind == "page" %} class="about"{% endif %} data-value="{% if row[key] is none %}{% elif kind == "labels" %}{{ row[key]|join(" ") }}{% else %}{{ row[key] }}{% endif %}">{{ cell(row[key], kind, row.get("about")) }}</td>{% endfor %}</tr>
+    {% else %}
+    <tr><td colspan="{{ table.columns|length }}" class="text-muted">{{ table.empty }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endmacro %}
