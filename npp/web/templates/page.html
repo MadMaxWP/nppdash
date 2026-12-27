@@ -31,7 +31,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
           {% if f.type == "select" %}
           <select class="form-control" id="{{ f.name }}" name="{{ f.name }}">{% for value, name in f.options %}<option value="{{ value }}"{% if value == f.value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
           {% else %}
-          <input class="form-control" id="{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %}{% if f.type == "number" %} min="{{ f.min }}" max="{{ f.max }}"{% endif %}>
+          <input class="form-control" id="{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if f.type == "number" %} min="{{ f.min }}" max="{{ f.max }}"{% endif %}>
           {% endif %}
         </div>
         {% endfor %}
