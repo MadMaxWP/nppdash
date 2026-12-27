@@ -20,14 +20,14 @@ menu = [
     ("reviewers", "Reviewers", ("inactive", "expiring", "reviewer", "fast", "unreviewed", "outcome")),
     ("creator", "Creators", ("candidates",)),
     ("drive", "Drives", ("drive_awards",)),
-    ("report_during", "Reports", ("report_after", "report_rfd", "report_old", "report_worklist")),
+    ("report_after", "Reports", ("report_rfd", "report_old", "report_worklist")),
 ]
 reviewer_tabs = [("reviewers", "All"), ("reviewer", "One reviewer"), ("inactive", "Inactive"), ("expiring", "Rights ending")]
 one_tabs = [("reviewer", "Days"), ("fast", "Fast reviews"), ("unreviewed", "Unreviewed"), ("outcome", "Deleted later")]
 creator_tabs = [("creator", "One creator"), ("candidates", "Autopatrolled")]
 drive_tabs = [("drive", "Leaderboard"), ("drive_awards", "Awards")]
 report_tabs = [
-    ("report_during", "During AfD"), ("report_after", "AfD after review"), ("report_rfd", "RfD"), ("report_old", "Old pages"), ("report_worklist", "Worklist"),
+    ("report_after", "AfD after review"), ("report_rfd", "RfD"), ("report_old", "Old pages"), ("report_worklist", "Worklist"),
 ]
 
 
@@ -439,18 +439,7 @@ def drive_awards():
 
 @app.route("/reports")
 def old_reports():
-    return redirect(url_for("report_during"))
-
-
-@app.route("/reports/during-afd")
-def report_during():
-    start, end, fields = period(14, 62)
-    rows = cache.get(("during", start, end), 1800, lambda: reports.during_afd(start, end))
-    table = Table([
-        ("page", "Page", "page"), ("afd", "Discussion", "page"), ("nominated", "Nominated", "time"), ("nominator", "Nominator", "user"),
-        ("reviewed", "Reviewed", "time"), ("reviewer", "Reviewer", "reviewer"),
-    ], rows)
-    return answer("Reviewed during AfD", {"from": start, "to": end}, [table], fields=fields, tabs=report_tabs, intro="Articles that somebody other than the nominator reviewed while the deletion discussion was open.")
+    return redirect(url_for("report_after"))
 
 
 @app.route("/reports/after-review")
