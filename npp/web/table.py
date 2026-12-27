@@ -5,7 +5,7 @@ from datetime import datetime
 
 class Table:
     # one table for the page, the json and the wikitext. columns are (key, name, kind)
-    # kinds: page, user, reviewer, creator, time, number, status, labels, text
+    # kinds: page, user, reviewer, creator, time, number, status, text
     def __init__(self, columns, rows, title="", empty="Nothing found."):
         self.columns, self.rows, self.title, self.empty = columns, rows, title, empty
 
@@ -35,6 +35,4 @@ def cell(value, kind):
         return f"[[User:{value}|{value}]]"
     if kind == "time":
         return f"{value:%Y-%m-%d %H:%M:%S}"
-    if kind == "labels":
-        return ", ".join(value)
     return str(value)
