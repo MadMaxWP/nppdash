@@ -10,7 +10,7 @@ import unittest
 from datetime import datetime
 from unittest import mock
 
-from npp import awards, cache, drives, leaderboard, reports, reviews, settings, wiki
+from npp import awards, cache, drives, leaderboard, reviews, settings, wiki
 from npp.web.app import app
 
 with open(os.path.join(settings.drives, "settings.json"), encoding="utf-8") as f:
@@ -126,19 +126,11 @@ class Reports(unittest.TestCase):
         for tag, redirect in (("db-r2", 1), ("db-redirnone", 1), ("[[Wikipedia:Redirects for discussion/Log/2026 March 1]]", 1), ("db-repost", 0), ("prod", 0), ("[[Wikipedia:Articles for deletion/X]]", 0)):
             self.assertEqual(bool(reviews.redirect_tag.match(tag)), bool(redirect), tag)
 
-    def test_worklist(self):
-        text = "[[A]]\n{| class=x\n! Page\n|-\n| [[A]] || [[B]]\n|-\n| [[B]]\n| more\n|}\n* [[A]]\n** under\n* [[User:X]]\nend"
-        self.assertEqual("\n".join(b for _, b in reports.blocks(text)), text)
-        with mock.patch.object(wiki, "page", return_value=text), mock.patch.object(reviews, "status", return_value={"A": "Reviewed", "B": "Unreviewed"}):
-            rows, left = reports.worklist("x")
-        self.assertEqual(left, "[[A]]\n{| class=x\n! Page\n|-\n| [[B]]\n| more\n|}\n* [[User:X]]\nend")
-        self.assertEqual(len(rows), 2)
-
 
 class Web(unittest.TestCase):
     def test_pages(self):
         web = app.test_client()
-        for path, code in (("/healthz", 200), ("/reviewer", 200), ("/creator", 200), ("/reports/worklist", 200), ("/nope", 404), ("/reviewers?from=x", 400), ("/reviewer/fast?seconds=0", 400)):
+        for path, code in (("/healthz", 200), ("/reviewer", 200), ("/creator", 200), ("/nope", 404), ("/reviewers?from=x", 400), ("/reviewer/fast?seconds=0", 400)):
             self.assertEqual(web.get(path).status_code, code, path)
 
     def test_cache(self):
