@@ -235,12 +235,3 @@ def deletions(titles):
         for r in rows:
             found.setdefault(show(r["page"]), []).append(when(r["time"]))
     return found
-
-
-def closed(text):
-    # when a deletion discussion was closed, from the first signature after the result
-    match = re.search(r"The result was.*?(\d\d:\d\d, \d{1,2} [A-Z][a-z]+ \d{4}) \(UTC\)", text or "", re.DOTALL)
-    try:
-        return datetime.strptime(match[1], "%H:%M, %d %B %Y") if match else None
-    except ValueError:
-        return None
