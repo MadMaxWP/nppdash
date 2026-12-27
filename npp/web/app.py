@@ -19,14 +19,14 @@ menu = [
     ("reviewers", "Reviewers", ("inactive", "expiring", "reviewer", "fast", "unreviewed", "outcome")),
     ("creator", "Creators", ("candidates",)),
     ("drive", "Drives", ("drive_awards",)),
-    ("report_after", "Reports", ("report_rfd", "report_old", "report_worklist")),
+    ("report_after", "Reports", ("report_rfd", "report_old")),
 ]
 reviewer_tabs = [("reviewers", "All"), ("reviewer", "One reviewer"), ("inactive", "Inactive"), ("expiring", "Rights ending")]
 one_tabs = [("reviewer", "Days"), ("fast", "Fast reviews"), ("unreviewed", "Unreviewed"), ("outcome", "Deleted later")]
 creator_tabs = [("creator", "One creator"), ("candidates", "Autopatrolled")]
 drive_tabs = [("drive", "Leaderboard"), ("drive_awards", "Awards")]
 report_tabs = [
-    ("report_after", "AfD after review"), ("report_rfd", "RfD"), ("report_old", "Old pages"), ("report_worklist", "Worklist"),
+    ("report_after", "AfD after review"), ("report_rfd", "RfD"), ("report_old", "Old pages"),
 ]
 
 
@@ -455,23 +455,6 @@ def report_old():
     ]
     table = Table([("user", "User", "reviewer"), ("reviews", "Reviews", "number"), ("oldest", "Oldest, in days", "number")], rows)
     return answer("Reviews of old pages", {"from": start, "to": end, "days": days, "drive": chosen["id"] if chosen else None}, [table], fields=fields, tabs=report_tabs, intro="Articles that were at least this old when they were reviewed.")
-
-
-@app.route("/reports/worklist")
-def report_worklist():
-    title = wiki.clean(request.args.get("title", ""))
-    page = {
-        "fields": [{"name": "title", "label": "Page on Wikipedia", "type": "text", "value": title, "required": True, "placeholder": "Wikipedia:..."}], "tabs": report_tabs,
-        "intro": "Give a page with a list or table of articles or redirects. The wikitext has the same page without the ones that don't need a review any more.",
-    }
-    if not title:
-        return answer("Worklist", None, **page)
-    rows, text = reports.worklist(title)
-    if rows is None:
-        return answer("Worklist", {"title": title, "error": "no such page"}, **page, notices=[("warning", f"There is no page {title}.")])
-    waiting = sum(r["status"] == "Unreviewed" for r in rows)
-    table = Table([("page", "Page", "page"), ("status", "Status", "status")], rows, f"{waiting:,} of {len(rows):,} still wait for a review")
-    return answer("Worklist", {"title": title, "waiting": waiting}, [table], wikitext=text, **page, source=title)
 
 
 if __name__ == "__main__":
