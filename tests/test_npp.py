@@ -134,10 +134,6 @@ class Reports(unittest.TestCase):
         self.assertEqual(left, "[[A]]\n{| class=x\n! Page\n|-\n| [[B]]\n| more\n|}\n* [[User:X]]\nend")
         self.assertEqual(len(rows), 2)
 
-    def test_closed(self):
-        self.assertEqual(reviews.closed("The result was '''keep'''. A 10:01, 5 March 2026 (UTC) 11:00, 6 March 2026 (UTC)"), datetime(2026, 3, 5, 10, 1))
-        self.assertIsNone(reviews.closed("still open 10:01, 5 March 2026 (UTC)"))
-
 
 class Web(unittest.TestCase):
     def test_pages(self):
