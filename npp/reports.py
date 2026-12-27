@@ -7,24 +7,6 @@ from npp import db, reviews, settings, wiki
 no_redirect = re.compile(r"\{\{\s*no redirect\s*\|\s*(?:1\s*=\s*)?([^}|]+)", re.IGNORECASE)
 
 
-def during_afd(start, end):
-    # reviewed by somebody else while the deletion discussion was open
-    found = reviews.all_reviews(start, end)
-    talks = reviews.discussions({r["page"] for r in found})
-    rows = []
-    for r in found:
-        before = [d for d in talks.get(r["page"], []) if d["time"] < r["time"]]
-        if before and before[-1]["user"] != r["user"]:
-            rows.append({"page": r["page"], "afd": before[-1]["page"], "nominated": before[-1]["time"], "nominator": before[-1]["user"], "reviewed": r["time"], "reviewer": r["user"]})
-    texts = wiki.pages({r["afd"] for r in rows})
-    open_then = []
-    for r in rows:
-        end_of_it = reviews.closed(texts.get(r["afd"]))
-        if not end_of_it or r["reviewed"] < end_of_it:
-            open_then.append(r)
-    return sorted(open_then, key=lambda r: r["reviewed"], reverse=True)
-
-
 def later_gone(found, only_afd=False):
     # what happened to these pages after the review
     titles = {r["page"] for r in found}
