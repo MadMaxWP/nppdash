@@ -9,14 +9,13 @@ import requests
 from flask import Flask, Response, jsonify, redirect, render_template, request, url_for
 from markupsafe import Markup
 
-from npp import awards, cache, creators, db, drives, feed, reports, reviews, settings, version, wiki
+from npp import awards, cache, creators, db, drives, reports, reviews, settings, version, wiki
 from npp.web.table import Table, plain
 
 app = Flask(__name__)
 app.json.sort_keys = False
 per_page = 500
 menu = [
-    ("queue", "Queue", ()),
     ("reviewers", "Reviewers", ("inactive", "expiring", "reviewer", "fast", "unreviewed", "outcome")),
     ("creator", "Creators", ("candidates",)),
     ("drive", "Drives", ("drive_awards",)),
@@ -206,9 +205,10 @@ def home():
     last_week = cache.get("last week", 900, lambda: reviews.reviewed_since(now - timedelta(days=7)))
     latest = cache.get("latest", 30, reviews.latest)
     running = [d for d in drives.every() if drives.state(d) == "running"]
+    new_pages = wiki_link("Special:NewPagesFeed")
     tiles = [
-        ("Unreviewed articles", backlog["articles"]["pages"], url_for("queue"), backlog["articles"]["oldest"]),
-        ("Unreviewed redirects", backlog["redirects"]["pages"], url_for("queue", type="redirects"), backlog["redirects"]["oldest"]),
+        ("Unreviewed articles", backlog["articles"]["pages"], new_pages, backlog["articles"]["oldest"]),
+        ("Unreviewed redirects", backlog["redirects"]["pages"], new_pages, backlog["redirects"]["oldest"]),
         ("Articles reviewed in 24 hours", last_day["articles"], None, None),
         ("Articles reviewed in 7 days", last_week["articles"], url_for("reviewers", **{"from": today() - timedelta(days=6)}), None),
     ]
@@ -218,25 +218,6 @@ def home():
         "reviewed_24_hours": last_day, "reviewed_7_days": last_week,
     }
     return answer("New page patrol", data, [table], tiles=tiles, running=running, template="home.html")
-
-
-@app.route("/queue")
-def queue():
-    redirects = request.args.get("type") == "redirects"
-    only, newest = request.args.get("show", ""), request.args.get("order") == "newest"
-    if only != "soon" and only not in feed.filters:
-        only = ""
-    creator, page = user_name(), number("page", 1, 1, 1000)
-    rows, more = feed.pages(redirects, only, creator, newest, page)
-    options = [("", "Everything"), ("soon", "Indexed within a week"), *((k, v[0]) for k, v in feed.filters.items())]
-    fields = [
-        {"name": "type", "label": "Type", "type": "select", "value": "redirects" if redirects else "", "options": [("", "Articles"), ("redirects", "Redirects")]},
-        {"name": "show", "label": "Show", "type": "select", "value": only, "options": options},
-        {"name": "order", "label": "First", "type": "select", "value": "newest" if newest else "", "options": [("", "Oldest"), ("newest", "Newest")]},
-        {"name": "user", "label": "Creator", "type": "text", "value": creator},
-    ]
-    table = Table([("page", "Page", "page"), ("created", "Created", "time"), ("size", "Bytes", "number"), ("creator", "Creator", "creator"), ("notes", "Notes", "labels")], rows)
-    return answer("Queue", {"page": page, "more": more}, [table], fields=fields, pager=pager(page, more), intro=f"Pages waiting for a review. Search engines can show an article after {settings.index_days} days without one.")
 
 
 @app.route("/reviewers")
