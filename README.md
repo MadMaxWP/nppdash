@@ -7,7 +7,7 @@ Dashboard for new page patrol on the English Wikipedia: https://nppdash.toolforg
 | Reviewers | reviews by user, fast reviews, pages deleted later, inactive reviewers, rights that end soon |
 | Creators | pages by one user, candidates for autopatrolled |
 | Drives | leaderboard and awards of backlog drives |
-| Reports | articles at AfD after a review, RfD, reviews of old pages, worklists |
+| Reports | articles at AfD after a review, RfD, reviews of old pages |
 
 Add `format=json` to a link for JSON, `format=wikitext` for wikitext. Data comes from the wiki replicas and the API, the tool has no database.
 
