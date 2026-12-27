@@ -18,6 +18,3 @@ drives = os.path.join(root, "drives")
 
 afd = "Articles for deletion/"
 rfd_log = "Wikipedia:Redirects for discussion/Log/{year} {month} {day}"
-
-# search engines can show an unreviewed article after this many days
-index_days = 90
