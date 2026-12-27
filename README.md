@@ -4,7 +4,6 @@ Dashboard for new page patrol on the English Wikipedia: https://nppdash.toolforg
 
 | Page | What it shows |
 | --- | --- |
-| Queue | unreviewed articles and redirects, with filters |
 | Reviewers | reviews by user, fast reviews, pages deleted later, inactive reviewers, rights that end soon |
 | Creators | pages by one user, candidates for autopatrolled |
 | Drives | leaderboard and awards of backlog drives |
