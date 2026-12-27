@@ -64,34 +64,3 @@ def old_pages(start, end, days):
         """, (reviews.stamp(start), reviews.stamp(end), days), slow=True,
     )
     return sorted(rows, key=lambda r: (-r["reviews"], r["user"]))
-
-
-def blocks(text):
-    # rows of tables and list lines, everything else stays as it is
-    lines, block, kind = text.split("\n"), [], None
-    for line in lines:
-        if kind == "row" and not line.startswith(("|-", "|}")) or kind == "item" and re.match(r"[*#]+[*#:]", line):
-            block.append(line)
-            continue
-        if block:
-            yield kind, "\n".join(block)
-        block, kind = [line], "row" if line.startswith("|-") else "item" if re.match(r"[*#](?![*#:])", line) else None
-    if block:
-        yield kind, "\n".join(block)
-
-
-def worklist(title):
-    # which pages of a list on the wiki are still in the queue, and the list without the others
-    text = wiki.page(title)
-    if text is None:
-        return None, ""
-    parts = []
-    for kind, block in blocks(text):
-        page = None
-        if kind and not re.search(r"^!", block, re.MULTILINE):
-            links = (wiki.clean(x) for x in re.findall(r"\[\[([^\]|]+)", block))
-            page = next((x for x in links if wiki.is_article(x)), None)
-        parts.append((page, block))
-    state = reviews.status({p for p, _ in parts if p})
-    rows = [{"page": p, "status": state[p]} for p in dict.fromkeys(p for p, _ in parts if p)]
-    return rows, "\n".join(block for p, block in parts if not p or state[p] == "Unreviewed")
