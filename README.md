@@ -65,3 +65,5 @@ Pages with data need the wiki replicas.
 ## License
 
 GPL-3.0-or-later
+
+The [logo](https://commons.wikimedia.org/wiki/File:Wikipedia_New_page_reviewer.svg) is by [DatGuy](https://commons.wikimedia.org/wiki/User:DatGuy), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
