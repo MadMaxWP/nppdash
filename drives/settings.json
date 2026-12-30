@@ -1,7 +1,7 @@
 {
 	"bot": true,
 	"days_before": 7,
-	"days_after": 8,
+	"days_after": 7,
 	"mirror": true,
 	"first_week": 1,
 	"twinkle": false,

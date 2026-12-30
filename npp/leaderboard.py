@@ -32,6 +32,9 @@ def mirror(session, drive):
 def leaderboard(session, drive):
     rows, title = drives.board(drive)["users"], drive["pages"]["leaderboard"]
     if not rows:
+        if drives.now() < drive["start"]:
+            print(f"{drive['id']}: nobody has signed up yet")
+            return
         raise wiki.Problem(f"no participants on {drive['pages']['participants']}")
     text = drives.wikitext(drive, rows)
     if not session:
@@ -52,9 +55,8 @@ def main():
     session = wiki.login(name, password) if name and password else None
     failed = False
     for drive in due:
-        tasks = [mirror] if session and drive["mirror"] else []
-        tasks += [leaderboard] if drive["start"] <= now else []
-        for task in tasks:
+        # before the drive everyone has zero points, so the page is there when it starts
+        for task in [mirror, leaderboard] if session and drive["mirror"] else [leaderboard]:
             try:
                 task(session, drive)
             except Exception:

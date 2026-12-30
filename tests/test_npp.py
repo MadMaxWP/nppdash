@@ -78,8 +78,8 @@ class Drives(unittest.TestCase):
             found = drives.twinkle(["A"], ["CSD log"], datetime(2026, 3, 1), datetime(2026, 3, 31))
         self.assertEqual([(e["page"], e["redirect"]) for e in found], [("Red", True), ("Art", False)])
 
-    def job(self, now, env, on_wiki=None):
-        board, saved = {"users": drives.tally(drive(), ["A"], [event("A", 2, "P")])}, []
+    def job(self, now, env, on_wiki=None, users=("A",)):
+        board, saved = {"users": drives.tally(drive(), users, [event("A", 2, "P")])}, []
         with (
             mock.patch.object(drives, "every", return_value=[drive()]), mock.patch.object(drives, "now", return_value=now), mock.patch.object(drives, "board", return_value=board),
             mock.patch.object(wiki, "login", return_value="session"), mock.patch.object(wiki, "pages", return_value=on_wiki or {}),
@@ -96,10 +96,11 @@ class Drives(unittest.TestCase):
         bot = {"BOT_USERNAME": "Bot@x", "BOT_PASSWORD": "y"}
         self.assertEqual(self.job(datetime(2026, 3, 10), {}), [])
         self.assertEqual(self.job(datetime(2026, 3, 10), bot), ["config.json", "2026-03 New Page Patrol", "leaderboard"])
-        self.assertEqual(self.job(datetime(2026, 2, 25), bot), ["config.json", "2026-03 New Page Patrol"])
+        self.assertEqual(self.job(datetime(2026, 2, 25), bot), ["config.json", "2026-03 New Page Patrol", "leaderboard"])
+        self.assertEqual(self.job(datetime(2026, 2, 25), bot, users=()), ["config.json", "2026-03 New Page Patrol"])
         self.assertEqual(self.job(datetime(2026, 2, 20), bot), [])
-        self.assertIn("leaderboard", self.job(datetime(2026, 3, 22, 23), bot))
-        self.assertEqual(self.job(datetime(2026, 3, 23), bot), [])
+        self.assertIn("leaderboard", self.job(datetime(2026, 3, 21, 23), bot))
+        self.assertEqual(self.job(datetime(2026, 3, 22), bot), [])
         pages = drive()["pages"]
         same = {pages["folder"]: "x", pages["config"]: json.dumps(drives.config(drive()))}
         self.assertEqual(self.job(datetime(2026, 3, 10), bot, same), ["leaderboard"])
