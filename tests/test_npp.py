@@ -78,11 +78,11 @@ class Drives(unittest.TestCase):
             found = drives.twinkle(["A"], ["CSD log"], datetime(2026, 3, 1), datetime(2026, 3, 31))
         self.assertEqual([(e["page"], e["redirect"]) for e in found], [("Red", True), ("Art", False)])
 
-    def job(self, now, env, on_wiki=None, users=("A",)):
+    def job(self, now, env, on_wiki=None, users=("A",), page="x"):
         board, saved = {"users": drives.tally(drive(), users, [event("A", 2, "P")])}, []
         with (
             mock.patch.object(drives, "every", return_value=[drive()]), mock.patch.object(drives, "now", return_value=now), mock.patch.object(drives, "board", return_value=board),
-            mock.patch.object(wiki, "login", return_value="session"), mock.patch.object(wiki, "pages", return_value=on_wiki or {}),
+            mock.patch.object(wiki, "login", return_value="session"), mock.patch.object(wiki, "pages", return_value=on_wiki or {}), mock.patch.object(wiki, "page", return_value=page),
             mock.patch.object(wiki, "save", lambda session, title, text, summary: saved.append(title.rpartition("/")[2])), mock.patch.dict("os.environ", env, clear=True),
             contextlib.redirect_stdout(io.StringIO()),
         ):
@@ -98,6 +98,7 @@ class Drives(unittest.TestCase):
         self.assertEqual(self.job(datetime(2026, 3, 10), bot), ["config.json", "2026-03 New Page Patrol", "leaderboard"])
         self.assertEqual(self.job(datetime(2026, 2, 25), bot), ["config.json", "2026-03 New Page Patrol", "leaderboard"])
         self.assertEqual(self.job(datetime(2026, 2, 25), bot, users=()), ["config.json", "2026-03 New Page Patrol"])
+        self.assertEqual(self.job(datetime(2026, 2, 25), bot, page=None), [])
         self.assertEqual(self.job(datetime(2026, 2, 20), bot), [])
         self.assertIn("leaderboard", self.job(datetime(2026, 3, 21, 23), bot))
         self.assertEqual(self.job(datetime(2026, 3, 22), bot), [])

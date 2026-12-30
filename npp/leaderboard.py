@@ -55,6 +55,9 @@ def main():
     session = wiki.login(name, password) if name and password else None
     failed = False
     for drive in due:
+        if wiki.page(drive["pages"]["drive"]) is None:
+            print(f"{drive['id']}: waiting for {drive['pages']['drive']}")
+            continue
         # before the drive everyone has zero points, so the page is there when it starts
         for task in [mirror, leaderboard] if session and drive["mirror"] else [leaderboard]:
             try:

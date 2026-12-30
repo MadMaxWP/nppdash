@@ -28,7 +28,7 @@ Everything else comes from `drives/settings.json`. A drive can have its own valu
 | Key | |
 | --- | --- |
 | `bot` | `false` stops the bot for the drive |
-| `days_before`, `days_after` | days that the bot works before and after the drive, before it everyone has zero points |
+| `days_before`, `days_after` | days that the bot works before and after the drive. It waits until the drive page exists, and before the drive everyone has zero points |
 | `mirror` | copy the config to the wiki |
 | `twinkle`, `twinkle_logs` | also count nominations in these Twinkle logs |
 | `weights` | points per action |
